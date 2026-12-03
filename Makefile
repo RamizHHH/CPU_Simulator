@@ -17,16 +17,15 @@ ASSEMBLER_SRC = Assem/src/Assembler.c \
  Assem/src/Assemble.c \
  Assem/src/Label.c
 
+all: Assembler Simulator
+
 Simulator:
 	$(CC) $(CFLAGS) $(EMULATOR_SRC) -o $(TARGET)
 	./$(TARGET) Program.bin
 
 Assembler:
-	$(CC) $(CFLAGS) $(ASSEMBLER_SRC) -o $(TARGET2)
+	($(CC) $(CFLAGS) $(ASSEMBLER_SRC) -o $(TARGET2))
 	./$(TARGET2) Program.asm
-
-run: all
-	./$(TARGET) Program.bin
 
 clean: cleanEm cleanAs
 

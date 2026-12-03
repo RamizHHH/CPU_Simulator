@@ -1,8 +1,7 @@
 #include "Execute.h"
 
 void ExecuteInstr(CPU *cpu, Pipeline_Reg *ID_EX_Current,
-                  Pipeline_Reg *ID_EX_Next)
-{
+                  Pipeline_Reg *ID_EX_Next) {
 
   ID_EX_Next->instr = ID_EX_Current->instr;
 
@@ -10,52 +9,37 @@ void ExecuteInstr(CPU *cpu, Pipeline_Reg *ID_EX_Current,
 
   ID_EX_Current->val = 0;
 
-  if (ID_EX_Current->instr->Type == 'R')
-  {
+  if (ID_EX_Current->instr->Type == 'R') {
 
     isRType(cpu, ID_EX_Current, ID_EX_Next);
     return;
-  }
-  else if (ID_EX_Current->instr->Type == 'I')
-  {
+  } else if (ID_EX_Current->instr->Type == 'I') {
 
     isIType(cpu, ID_EX_Current, ID_EX_Next);
     return;
-  }
-  else if (ID_EX_Current->instr->Type == 'S')
-  {
+  } else if (ID_EX_Current->instr->Type == 'S') {
 
     isSType(cpu, ID_EX_Current, ID_EX_Next);
     return;
-  }
-  else if (ID_EX_Current->instr->Type == 'P')
-  {
+  } else if (ID_EX_Current->instr->Type == 'P') {
 
     isPType(cpu, ID_EX_Current);
     return;
-  }
-  else if (ID_EX_Current->instr->Type == 'B')
-  {
+  } else if (ID_EX_Current->instr->Type == 'B') {
 
     isBType(cpu, ID_EX_Current);
     return;
-  }
-  else if (ID_EX_Current->instr->Type == 'J')
-  {
+  } else if (ID_EX_Current->instr->Type == 'J') {
 
     isJType(cpu, ID_EX_Current, ID_EX_Next);
     return;
-  }
-  else
-  {
+  } else {
     perror("Invalid Instruction\n");
   }
 }
 
-void isRType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
-{
-  switch (ID_EX_Current->instr->Opcode)
-  {
+void isRType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next) {
+  switch (ID_EX_Current->instr->Opcode) {
   case OP_ADD:
 
     ID_EX_Next->val = cpu->reg[ID_EX_Current->instr->rs1] +
@@ -104,8 +88,7 @@ void isRType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
                       (cpu->reg[ID_EX_Current->instr->rs2] & 31);
     break;
 
-  case OP_MUL:
-  {
+  case OP_MUL: {
     int16_t result = (int64_t)(int32_t)cpu->reg[ID_EX_Current->instr->rs2] *
                      (int64_t)(int32_t)cpu->reg[ID_EX_Current->instr->rs2];
     ID_EX_Next->val = (uint32_t)result;
@@ -114,15 +97,12 @@ void isRType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
 
   case OP_DIV:
 
-    if (cpu->reg[ID_EX_Current->instr->rs2] != 0)
-    {
+    if (cpu->reg[ID_EX_Current->instr->rs2] != 0) {
       ID_EX_Next->val =
           (uint32_t)((int32_t)cpu->reg[ID_EX_Current->instr->rs1] /
                      (int32_t)cpu->reg[ID_EX_Current->instr->rs2]);
       break;
-    }
-    else
-    {
+    } else {
       // ADD TRAP HERE
       perror("Error divide by zero");
       exit(1);
@@ -130,15 +110,12 @@ void isRType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
 
   case OP_MOD:
 
-    if (cpu->reg[ID_EX_Current->instr->rs2] != 0)
-    {
+    if (cpu->reg[ID_EX_Current->instr->rs2] != 0) {
       ID_EX_Next->val =
           (uint32_t)((int32_t)cpu->reg[ID_EX_Current->instr->rs2] %
                      (int32_t)cpu->reg[ID_EX_Current->instr->rs2]);
       break;
-    }
-    else
-    {
+    } else {
       // ADD TRAP HERE
       perror("Error divide by zero");
       exit(1);
@@ -167,11 +144,9 @@ void isRType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
   }
 }
 
-void isIType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
-{
+void isIType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next) {
 
-  switch (ID_EX_Current->instr->Opcode)
-  {
+  switch (ID_EX_Current->instr->Opcode) {
   case OP_ADDI:
 
     ID_EX_Next->val =
@@ -260,10 +235,8 @@ void isIType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
   }
 }
 
-void isSType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
-{
-  switch (ID_EX_Current->instr->Opcode)
-  {
+void isSType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next) {
+  switch (ID_EX_Current->instr->Opcode) {
 
   case OP_ST:
 
@@ -288,79 +261,60 @@ void isSType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
   }
 }
 
-void isBType(CPU *cpu, Pipeline_Reg *ID_EX_Current)
-{
-  if (ID_EX_Current->instr->Opcode == OP_BEQ)
-  {
+void isBType(CPU *cpu, Pipeline_Reg *ID_EX_Current) {
+  if (ID_EX_Current->instr->Opcode == OP_BEQ) {
 
     if (cpu->reg[ID_EX_Current->instr->rs1] ==
-        cpu->reg[ID_EX_Current->instr->rs2])
-    {
+        cpu->reg[ID_EX_Current->instr->rs2]) {
       cpu->pc += ID_EX_Current->instr->imm;
     }
   }
-  if (ID_EX_Current->instr->Opcode == OP_BNE)
-  {
+  if (ID_EX_Current->instr->Opcode == OP_BNE) {
 
     if (cpu->reg[ID_EX_Current->instr->rs1] !=
-        cpu->reg[ID_EX_Current->instr->rs2])
-    {
+        cpu->reg[ID_EX_Current->instr->rs2]) {
       cpu->pc += ID_EX_Current->instr->imm;
     }
   }
-  if (ID_EX_Current->instr->Opcode == OP_BLT)
-  {
+  if (ID_EX_Current->instr->Opcode == OP_BLT) {
 
     if ((int32_t)cpu->reg[ID_EX_Current->instr->rs1] <=
-        (int32_t)cpu->reg[ID_EX_Current->instr->rs2])
-    {
+        (int32_t)cpu->reg[ID_EX_Current->instr->rs2]) {
       cpu->pc += ID_EX_Current->instr->imm;
     }
   }
-  if (ID_EX_Current->instr->Opcode == OP_BGE)
-  {
+  if (ID_EX_Current->instr->Opcode == OP_BGE) {
 
     if ((int32_t)cpu->reg[ID_EX_Current->instr->rs1] >=
-        (int32_t)cpu->reg[ID_EX_Current->instr->rs2])
-    {
+        (int32_t)cpu->reg[ID_EX_Current->instr->rs2]) {
       cpu->pc += ID_EX_Current->instr->imm;
     }
   }
-  if (ID_EX_Current->instr->Opcode == OP_BLTU)
-  {
+  if (ID_EX_Current->instr->Opcode == OP_BLTU) {
 
     if (cpu->reg[ID_EX_Current->instr->rs1] <=
-        cpu->reg[ID_EX_Current->instr->rs2])
-    {
+        cpu->reg[ID_EX_Current->instr->rs2]) {
       cpu->pc += ID_EX_Current->instr->imm;
     }
   }
-  if (ID_EX_Current->instr->Opcode == OP_BGEU)
-  {
+  if (ID_EX_Current->instr->Opcode == OP_BGEU) {
 
     if (cpu->reg[ID_EX_Current->instr->rs1] >=
-        cpu->reg[ID_EX_Current->instr->rs2])
-    {
+        cpu->reg[ID_EX_Current->instr->rs2]) {
       cpu->pc += ID_EX_Current->instr->imm;
     }
   }
 }
 
-void isJType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
-{
-  if (ID_EX_Current->instr->Opcode == OP_JMP)
-  {
+void isJType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next) {
+  if (ID_EX_Current->instr->Opcode == OP_JMP) {
 
     cpu->pc += ID_EX_Current->instr->imm;
-  }
-  else if (ID_EX_Current->instr->Opcode == OP_JAL)
-  {
+  } else if (ID_EX_Current->instr->Opcode == OP_JAL) {
 
     ID_EX_Next->val = cpu->pc;
     cpu->pc += ID_EX_Current->instr->imm;
-  }
-  else if (ID_EX_Current->instr->Opcode == OP_JALR)
-  {
+  } else if (ID_EX_Current->instr->Opcode == OP_JALR) {
 
     ID_EX_Next->val = cpu->pc;
     cpu->pc =
@@ -368,11 +322,9 @@ void isJType(CPU *cpu, Pipeline_Reg *ID_EX_Current, Pipeline_Reg *ID_EX_Next)
   }
 }
 
-void isPType(CPU *cpu, Pipeline_Reg *ID_EX_Current)
-{
+void isPType(CPU *cpu, Pipeline_Reg *ID_EX_Current) {
 
-  if (ID_EX_Current->instr->Opcode == OP_HALT)
-  {
+  if (ID_EX_Current->instr->Opcode == OP_HALT) {
     cpu->halted = 1;
   }
 }
