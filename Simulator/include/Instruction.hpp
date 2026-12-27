@@ -24,6 +24,7 @@ typedef enum {
 
   OP_ADDI = 0x10,
   OP_SUBI = 0x11,
+  OP_ANDI = 0x12,
   OP_ORI = 0x13,
   OP_XORI = 0x14,
   OP_SHLI = 0x15,

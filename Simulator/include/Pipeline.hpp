@@ -16,7 +16,9 @@ public:
                       std::shared_ptr<CPUMemory> memory);
   std::shared_ptr<Instruction> DecodeStage(uint32_t RawInstr);
   void ExecuteStage(std::shared_ptr<std::array<uint32_t, 32>> registers,
-                    std::shared_ptr<Instruction> Instr);
+                    std::shared_ptr<Instruction> Instr,
+                    std::shared_ptr<uint32_t> pc,
+                    std::shared_ptr<bool> haltStatus);
   void MemoryStage(std::shared_ptr<std::array<uint32_t, 32>> registers,
                    std::shared_ptr<Instruction> Instr);
   void WritebackStage(std::shared_ptr<std::array<uint32_t, 32>> registers,

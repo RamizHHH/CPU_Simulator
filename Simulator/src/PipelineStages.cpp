@@ -81,7 +81,8 @@ std::shared_ptr<Instruction> CPUPipeline::DecodeStage(uint32_t RawInstr) {
 
 void CPUPipeline::ExecuteStage(
     std::shared_ptr<std::array<uint32_t, 32>> registers,
-    std::shared_ptr<Instruction> Instr) {
+    std::shared_ptr<Instruction> Instr, std::shared_ptr<uint32_t> pc,
+    std::shared_ptr<bool> haltStatus) {
 
   auto PipelineRegisters = GetPipelineRegisters();
 
@@ -189,8 +190,121 @@ void CPUPipeline::ExecuteStage(
                            ID_EX_Current_Reg.instr->imm;
       break;
 
-    default:
+    case OP_ANDI:
+      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) &
+                           ID_EX_Current_Reg.instr->imm;
       break;
+
+    case OP_ORI:
+      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) |
+                           ID_EX_Current_Reg.instr->imm;
+      break;
+
+    case OP_XORI:
+      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) ^
+                           ID_EX_Current_Reg.instr->imm;
+      break;
+
+    case OP_SHLI:
+      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1)
+                           << (ID_EX_Current_Reg.instr->imm & 31);
+      break;
+
+    case OP_SHRI:
+      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) >>
+                           (ID_EX_Current_Reg.instr->imm & 31);
+      break;
+
+    case OP_SARI:
+      ID_EX_Next_Reg.val =
+          (int32_t)(registers->at(ID_EX_Current_Reg.instr->rs1)) >>
+          (ID_EX_Current_Reg.instr->imm & 31);
+      break;
+
+    case OP_CMPI:
+      break;
+
+    case OP_MOVI:
+      ID_EX_Next_Reg.val = (ID_EX_Current_Reg.instr->imm);
+      break;
+    default:
+      throw std::runtime_error("Not a valid immediate instruction\n");
+    }
+  } else if (Instr->Type == 'S') {
+
+    ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) +
+                         ID_EX_Current_Reg.instr->imm;
+
+  } else if (Instr->Type == 'B') {
+    switch (Instr->Opcode) {
+    case OP_BEQ:
+      if (registers->at(ID_EX_Current_Reg.instr->rs1) ==
+          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+        *pc += ID_EX_Current_Reg.instr->imm;
+      }
+      break;
+
+    case OP_BNE:
+      if (registers->at(ID_EX_Current_Reg.instr->rs1) !=
+          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+        *pc += ID_EX_Current_Reg.instr->imm;
+      }
+      break;
+
+    case OP_BLT:
+      if (registers->at(ID_EX_Current_Reg.instr->rs1) <
+          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+        *pc += ID_EX_Current_Reg.instr->imm;
+      }
+      break;
+
+    case OP_BGE:
+      if (registers->at(ID_EX_Current_Reg.instr->rs1) >
+          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+        *pc += ID_EX_Current_Reg.instr->imm;
+      }
+      break;
+
+    case OP_BLTU:
+      if (registers->at(ID_EX_Current_Reg.instr->rs1) <=
+          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+        *pc += ID_EX_Current_Reg.instr->imm;
+      }
+      break;
+
+    case OP_BGEU:
+      if (registers->at(ID_EX_Current_Reg.instr->rs1) >=
+          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+        *pc += ID_EX_Current_Reg.instr->imm;
+      }
+      break;
+
+    default:
+      throw std::runtime_error("Not a valid branch instruction\n");
+    }
+  } else if (Instr->Type == 'J') {
+    switch (Instr->Opcode) {
+    case OP_JMP:
+      *pc += ID_EX_Current_Reg.instr->imm;
+      break;
+
+    case OP_JAL:
+      ID_EX_Next_Reg.val = *pc;
+      *pc += ID_EX_Current_Reg.instr->imm;
+      break;
+
+    case OP_JALR:
+      ID_EX_Next_Reg.val = *pc;
+      *pc = (registers->at(ID_EX_Current_Reg.instr->rs1) +
+             ID_EX_Current_Reg.instr->imm) &
+            ~1;
+
+    default:
+      throw std::runtime_error("Not a valid jump instruction\n");
+    }
+  } else if (Instr->Type == 'P') {
+    if (Instr->Opcode == OP_HALT) {
+      *haltStatus = true;
     }
   }
 }
