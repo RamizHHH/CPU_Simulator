@@ -5,7 +5,11 @@ uint32_t CPUPipeline::FetchStage(std::shared_ptr<uint32_t> pc,
                                  std::shared_ptr<CPUMemory> memory) {
   auto mem = memory->getMemory();
 
-  uint32_t val = mem.at(*pc);
+  if ((*pc / 4) >= mem->size()) {
+    throw std::runtime_error("Invalid fetch location\n");
+  }
+
+  uint32_t val = mem->at(*pc / 4);
   *pc += 4;
   return val;
 }
@@ -14,8 +18,7 @@ std::shared_ptr<Instruction> CPUPipeline::DecodeStage(uint32_t RawInstr) {
   uint32_t RightShifted = RawInstr >> 26;
   uint32_t opcode = RightShifted & 0x3F;
 
-  std::shared_ptr<Instruction> instr =
-      std::make_shared<Instruction>(Instruction{0});
+  std::shared_ptr<Instruction> instr = std::make_shared<Instruction>();
 
   instr->OgInstr = RawInstr;
 
@@ -79,202 +82,208 @@ std::shared_ptr<Instruction> CPUPipeline::DecodeStage(uint32_t RawInstr) {
   return instr;
 }
 
-void CPUPipeline::ExecuteStage(
-    std::shared_ptr<std::array<uint32_t, 32>> registers,
-    std::shared_ptr<Instruction> Instr, std::shared_ptr<uint32_t> pc,
-    std::shared_ptr<bool> haltStatus) {
+void CPUPipeline::ExecuteStage(std::shared_ptr<uint32_t> pc,
+                               std::shared_ptr<bool> haltStatus) {
 
-  auto PipelineRegisters = GetPipelineRegisters();
+  auto &PipelineRegisters = GetPipelineRegisters();
 
-  auto ID_EX_Next_Reg = Pipeline_Registers[ID_EX_Next];
-  auto ID_EX_Current_Reg = Pipeline_Registers[ID_EX_Current];
+  auto &EX_MEM_Next_Reg = PipelineRegisters[EX_MEM_Next];
+  auto &ID_EX_Current_Reg = PipelineRegisters[ID_EX_Current];
 
-  ID_EX_Next_Reg.instr = ID_EX_Current_Reg.instr;
-  ID_EX_Next_Reg.RawInstr = ID_EX_Current_Reg.RawInstr;
+  EX_MEM_Next_Reg.instr = ID_EX_Current_Reg.instr;
+  EX_MEM_Next_Reg.RawInstr = ID_EX_Current_Reg.RawInstr;
   ID_EX_Current_Reg.val = 0;
 
-  if (Instr->Type == 'R') {
-    switch (Instr->Opcode) {
-    case OP_ADD:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) +
-                           registers->at(ID_EX_Current_Reg.instr->rs2);
-      break;
+  if (ID_EX_Current_Reg.instr->Type == 'R') {
+    switch (ID_EX_Current_Reg.instr->Opcode) {
+    case OP_ADD: {
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) +
+                            getRegisterValue(ID_EX_Current_Reg.instr->rs2);
+    } break;
 
-    case OP_SUB:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) -
-                           registers->at(ID_EX_Current_Reg.instr->rs2);
-      break;
+    case OP_SUB: {
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) -
+                            getRegisterValue(ID_EX_Current_Reg.instr->rs2);
+    } break;
 
-    case OP_AND:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) &
-                           registers->at(ID_EX_Current_Reg.instr->rs2);
-      break;
+    case OP_AND: {
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) &
+                            getRegisterValue(ID_EX_Current_Reg.instr->rs2);
+    } break;
 
-    case OP_OR:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) |
-                           registers->at(ID_EX_Current_Reg.instr->rs2);
-      break;
+    case OP_OR: {
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) |
+                            getRegisterValue(ID_EX_Current_Reg.instr->rs2);
+    } break;
 
-    case OP_XOR:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) ^
-                           registers->at(ID_EX_Current_Reg.instr->rs2);
-      break;
+    case OP_XOR: {
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) ^
+                            getRegisterValue(ID_EX_Current_Reg.instr->rs2);
+    } break;
 
-    case OP_SHL:
-      ID_EX_Next_Reg.val =
-          registers->at(ID_EX_Current_Reg.instr->rs1)
-          << (registers->at(ID_EX_Current_Reg.instr->rs2) & 31);
-      break;
+    case OP_SHL: {
+      EX_MEM_Next_Reg.val =
+          getRegisterValue(ID_EX_Current_Reg.instr->rs1)
+          << (getRegisterValue(ID_EX_Current_Reg.instr->rs2) & 31);
+    } break;
 
-    case OP_SHR:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) >>
-                           (registers->at(ID_EX_Current_Reg.instr->rs2) & 31);
-      break;
+    case OP_SHR: {
+      EX_MEM_Next_Reg.val =
+          getRegisterValue(ID_EX_Current_Reg.instr->rs1) >>
+          getRegisterValue((ID_EX_Current_Reg.instr->rs2) & 31);
+    } break;
 
-    case OP_SAR:
-      ID_EX_Next_Reg.val = (int32_t)registers->at(ID_EX_Current_Reg.instr->rs1)
-                           << registers->at(ID_EX_Current_Reg.instr->rs2);
-      break;
+    case OP_SAR: {
+      EX_MEM_Next_Reg.val = static_cast<int32_t>(
+          getRegisterValue(ID_EX_Current_Reg.instr->rs1)
+          << getRegisterValue(ID_EX_Current_Reg.instr->rs2));
+    } break;
 
-    case OP_MUL:
-      int16_t result =
-          (int64_t)(int32_t)registers->at(ID_EX_Current_Reg.instr->rs1) *
-          (int64_t)registers->at(ID_EX_Current_Reg.instr->rs2);
-      ID_EX_Next_Reg.val = (uint32_t)result;
-      break;
+    case OP_MUL: {
+      int16_t result = static_cast<int64_t>(
+          static_cast<int32_t>(
+              getRegisterValue((ID_EX_Current_Reg.instr->rs1))) *
+          static_cast<int64_t>(getRegisterValue(ID_EX_Current_Reg.instr->rs2)));
+      EX_MEM_Next_Reg.val = static_cast<uint32_t>(result);
+    } break;
 
-    case OP_DIV:
-      if (registers->at(ID_EX_Current_Reg.instr->rs2) != 0) {
-        ID_EX_Next_Reg.val =
-            (uint32_t)(int32_t)(registers->at(ID_EX_Current_Reg.instr->rs1)) /
-            (int32_t)(registers->at(ID_EX_Current_Reg.instr->rs2));
+    case OP_DIV: {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs2) != 0) {
+        EX_MEM_Next_Reg.val =
+            (uint32_t)(int32_t)(getRegisterValue(
+                ID_EX_Current_Reg.instr->rs1)) /
+            (int32_t)(getRegisterValue(ID_EX_Current_Reg.instr->rs2));
         break;
       } else {
         throw std::runtime_error("Cannot Divide by 0!\n");
       }
+    }
 
-    case OP_MOD:
-      if (registers->at(ID_EX_Current_Reg.instr->rs2) != 0) {
-        ID_EX_Next_Reg.val =
-            (uint32_t)(int32_t)(registers->at(ID_EX_Current_Reg.instr->rs1)) %
-            (int32_t)(registers->at(ID_EX_Current_Reg.instr->rs2));
+    case OP_MOD: {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs2) != 0) {
+        EX_MEM_Next_Reg.val =
+            (uint32_t)(int32_t)(getRegisterValue(
+                ID_EX_Current_Reg.instr->rs1)) %
+            (int32_t)(getRegisterValue(ID_EX_Current_Reg.instr->rs2));
         break;
       } else {
         throw std::runtime_error("Cannot Divide by 0!\n");
       }
+    }
 
-    case OP_MOV:
-      ID_EX_Next_Reg.val = (registers->at(ID_EX_Current_Reg.instr->rs1));
-      break;
+    case OP_MOV: {
+      EX_MEM_Next_Reg.val = (getRegisterValue(ID_EX_Current_Reg.instr->rs1));
+    } break;
 
-    case OP_NOT:
-      ID_EX_Next_Reg.val = ~(registers->at(ID_EX_Current_Reg.instr->rs1));
-      break;
+    case OP_NOT: {
+      EX_MEM_Next_Reg.val = ~(getRegisterValue(ID_EX_Current_Reg.instr->rs1));
+    } break;
 
-    case OP_NEG:
-      ID_EX_Next_Reg.val = 0 - (registers->at(ID_EX_Current_Reg.instr->rs1));
-      break;
+    case OP_NEG: {
+      EX_MEM_Next_Reg.val =
+          0 - (getRegisterValue(ID_EX_Current_Reg.instr->rs1));
+    } break;
 
     default:
       throw std::runtime_error("Not a valid register instruction\n");
     }
-  } else if (Instr->Type == 'I') {
-    switch (Instr->Opcode) {
+  } else if (ID_EX_Current_Reg.instr->Type == 'I') {
+    switch (ID_EX_Current_Reg.instr->Opcode) {
     case OP_ADDI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) +
-                           ID_EX_Current_Reg.instr->imm;
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) +
+                            ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_SUBI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) -
-                           ID_EX_Current_Reg.instr->imm;
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) -
+                            ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_ANDI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) &
-                           ID_EX_Current_Reg.instr->imm;
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) &
+                            ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_ORI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) |
-                           ID_EX_Current_Reg.instr->imm;
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) |
+                            ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_XORI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) ^
-                           ID_EX_Current_Reg.instr->imm;
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) ^
+                            ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_SHLI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1)
-                           << (ID_EX_Current_Reg.instr->imm & 31);
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1)
+                            << (ID_EX_Current_Reg.instr->imm & 31);
       break;
 
     case OP_SHRI:
-      ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) >>
-                           (ID_EX_Current_Reg.instr->imm & 31);
+      EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) >>
+                            (ID_EX_Current_Reg.instr->imm & 31);
       break;
 
     case OP_SARI:
-      ID_EX_Next_Reg.val =
-          (int32_t)(registers->at(ID_EX_Current_Reg.instr->rs1)) >>
-          (ID_EX_Current_Reg.instr->imm & 31);
+      EX_MEM_Next_Reg.val = static_cast<int32_t>(
+          (getRegisterValue(ID_EX_Current_Reg.instr->rs1)) >>
+          (ID_EX_Current_Reg.instr->imm & 31));
       break;
 
     case OP_CMPI:
       break;
 
     case OP_MOVI:
-      ID_EX_Next_Reg.val = (ID_EX_Current_Reg.instr->imm);
+      EX_MEM_Next_Reg.val = (ID_EX_Current_Reg.instr->imm);
       break;
     default:
       throw std::runtime_error("Not a valid immediate instruction\n");
     }
-  } else if (Instr->Type == 'S') {
+  } else if (ID_EX_Current_Reg.instr->Type == 'S') {
 
-    ID_EX_Next_Reg.val = registers->at(ID_EX_Current_Reg.instr->rs1) +
-                         ID_EX_Current_Reg.instr->imm;
+    EX_MEM_Next_Reg.val = getRegisterValue(ID_EX_Current_Reg.instr->rs1) +
+                          ID_EX_Current_Reg.instr->imm;
 
-  } else if (Instr->Type == 'B') {
-    switch (Instr->Opcode) {
+  } else if (ID_EX_Current_Reg.instr->Type == 'B') {
+    switch (ID_EX_Current_Reg.instr->Opcode) {
     case OP_BEQ:
-      if (registers->at(ID_EX_Current_Reg.instr->rs1) ==
-          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs1) ==
+          getRegisterValue(ID_EX_Current_Reg.instr->rs2)) {
         *pc += ID_EX_Current_Reg.instr->imm;
       }
       break;
 
     case OP_BNE:
-      if (registers->at(ID_EX_Current_Reg.instr->rs1) !=
-          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs1) !=
+          getRegisterValue(ID_EX_Current_Reg.instr->rs2)) {
         *pc += ID_EX_Current_Reg.instr->imm;
       }
       break;
 
     case OP_BLT:
-      if (registers->at(ID_EX_Current_Reg.instr->rs1) <
-          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs1) <
+          getRegisterValue(ID_EX_Current_Reg.instr->rs2)) {
         *pc += ID_EX_Current_Reg.instr->imm;
       }
       break;
 
     case OP_BGE:
-      if (registers->at(ID_EX_Current_Reg.instr->rs1) >
-          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs1) >
+          getRegisterValue(ID_EX_Current_Reg.instr->rs2)) {
         *pc += ID_EX_Current_Reg.instr->imm;
       }
       break;
 
     case OP_BLTU:
-      if (registers->at(ID_EX_Current_Reg.instr->rs1) <=
-          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs1) <=
+          getRegisterValue(ID_EX_Current_Reg.instr->rs2)) {
         *pc += ID_EX_Current_Reg.instr->imm;
       }
       break;
 
     case OP_BGEU:
-      if (registers->at(ID_EX_Current_Reg.instr->rs1) >=
-          registers->at(ID_EX_Current_Reg.instr->rs2)) {
+      if (getRegisterValue(ID_EX_Current_Reg.instr->rs1) >=
+          getRegisterValue(ID_EX_Current_Reg.instr->rs2)) {
         *pc += ID_EX_Current_Reg.instr->imm;
       }
       break;
@@ -282,30 +291,121 @@ void CPUPipeline::ExecuteStage(
     default:
       throw std::runtime_error("Not a valid branch instruction\n");
     }
-  } else if (Instr->Type == 'J') {
-    switch (Instr->Opcode) {
+  } else if (ID_EX_Current_Reg.instr->Type == 'J') {
+    switch (ID_EX_Current_Reg.instr->Opcode) {
     case OP_JMP:
       *pc += ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_JAL:
-      ID_EX_Next_Reg.val = *pc;
+      EX_MEM_Next_Reg.val = *pc;
       *pc += ID_EX_Current_Reg.instr->imm;
       break;
 
     case OP_JALR:
-      ID_EX_Next_Reg.val = *pc;
-      *pc = (registers->at(ID_EX_Current_Reg.instr->rs1) +
+      EX_MEM_Next_Reg.val = *pc;
+      *pc = (getRegisterValue(ID_EX_Current_Reg.instr->rs1) +
              ID_EX_Current_Reg.instr->imm) &
             ~1;
 
     default:
       throw std::runtime_error("Not a valid jump instruction\n");
     }
-  } else if (Instr->Type == 'P') {
-    if (Instr->Opcode == OP_HALT) {
+  } else if (ID_EX_Current_Reg.instr->Type == 'P') {
+    if (ID_EX_Current_Reg.instr->Opcode == OP_HALT) {
       *haltStatus = true;
     }
+  }
+}
+
+void CPUPipeline::MemoryStage(std::shared_ptr<CPUMemory> memory) {
+  auto &pipelineRegisters = GetPipelineRegisters();
+
+  auto &MEM_WB_Next_Reg = pipelineRegisters[MEM_WB_Next];
+  auto &EX_MEM_Current_Reg = pipelineRegisters[EX_MEM_Current];
+
+  MEM_WB_Next_Reg.instr = EX_MEM_Current_Reg.instr;
+  MEM_WB_Next_Reg.RawInstr = EX_MEM_Current_Reg.RawInstr;
+
+  if (EX_MEM_Current_Reg.instr->Type == 'S') {
+    switch (EX_MEM_Current_Reg.instr->Opcode) {
+    case OP_LD:
+      MEM_WB_Next_Reg.unsigned_int = memory->ReadMemory(EX_MEM_Current_Reg.val);
+      break;
+
+    case OP_LDH:
+      MEM_WB_Next_Reg.signed_half =
+          static_cast<int16_t>(memory->ReadMemory(EX_MEM_Current_Reg.val));
+      break;
+
+    case OP_LDB:
+      MEM_WB_Next_Reg.signed_half =
+          static_cast<int8_t>(memory->ReadMemory(EX_MEM_Current_Reg.val));
+      break;
+
+    case OP_LDUH:
+      MEM_WB_Next_Reg.signed_half =
+          static_cast<uint16_t>(memory->ReadMemory(EX_MEM_Current_Reg.val));
+      break;
+
+    case OP_LDUB:
+      MEM_WB_Next_Reg.signed_half =
+          static_cast<int8_t>(memory->ReadMemory(EX_MEM_Current_Reg.val));
+      break;
+
+    case OP_ST:
+      memory->WriteMemory(EX_MEM_Current_Reg.val,
+                          getRegisterValue(EX_MEM_Current_Reg.instr->rs2));
+      break;
+
+    case OP_STH:
+      memory->WriteMemory(EX_MEM_Current_Reg.val,
+                          static_cast<uint16_t>(
+                              getRegisterValue(EX_MEM_Current_Reg.instr->rs2)));
+      break;
+
+    case OP_STB:
+      memory->WriteMemory(EX_MEM_Current_Reg.val,
+                          static_cast<uint8_t>(
+                              getRegisterValue(EX_MEM_Current_Reg.instr->rs2)));
+      break;
+
+    default:
+      break;
+    }
+  }
+}
+
+void CPUPipeline::WritebackStage() {
+  auto &pipelineRegisters = GetPipelineRegisters();
+
+  auto &MEM_WB_Current_Reg = pipelineRegisters[MEM_WB_Current];
+  auto cpuReg = getCPURegisters();
+
+  switch (MEM_WB_Current_Reg.instr->Opcode) {
+  case OP_LD:
+    cpuReg->at(MEM_WB_Current_Reg.instr->rd) = MEM_WB_Current_Reg.unsigned_int;
+    break;
+
+  case OP_LDH:
+    cpuReg->at(MEM_WB_Current_Reg.instr->rd) = MEM_WB_Current_Reg.signed_half;
+    break;
+
+  case OP_LDB:
+    cpuReg->at(MEM_WB_Current_Reg.instr->rd) = MEM_WB_Current_Reg.signed_byte;
+    break;
+
+  case OP_LDUH:
+    cpuReg->at(MEM_WB_Current_Reg.instr->rd) = MEM_WB_Current_Reg.unsigned_half;
+    break;
+
+  case OP_LDUB:
+    cpuReg->at(MEM_WB_Current_Reg.instr->rd) = MEM_WB_Current_Reg.unsigned_byte;
+    break;
+
+  default:
+    cpuReg->at(MEM_WB_Current_Reg.instr->rd) = MEM_WB_Current_Reg.val;
+    break;
   }
 }
 
@@ -323,6 +423,14 @@ void CPUPipeline::checkType(std::shared_ptr<Instruction> instr) {
   } else if (instr->Opcode >= OP_RET && instr->Opcode <= OP_HALT) {
     instr->Type = 'P';
   }
+}
+
+uint32_t CPUPipeline::getRegisterValue(uint32_t index) {
+  if (index > 32) {
+    throw std::runtime_error("Not a valid register\n");
+  }
+
+  return getCPURegisters()->at(index);
 }
 
 } // namespace Rex32

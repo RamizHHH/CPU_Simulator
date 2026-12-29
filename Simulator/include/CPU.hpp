@@ -11,17 +11,16 @@ class CPU {
 
 public:
   CPU()
-      : halted(false), pc(std::make_shared<uint32_t>()),
+      : haltStatus(std::make_shared<bool>()), pc(std::make_shared<uint32_t>()),
         reg(std::make_shared<std::array<uint32_t, 32>>()),
         Memory(std::make_shared<CPUMemory>()),
-        Pipeline(std::make_shared<CPUPipeline>(Memory)) {};
+        Pipeline(std::make_shared<CPUPipeline>(reg)) {};
 
   ~CPU() = default;
 
   // Getters & Setters
-  bool getHaltStatus() { return halted; };
 
-  void setHaltStatus(bool status) { halted = status; };
+  std::shared_ptr<bool> getHalt() { return haltStatus; };
 
   std::shared_ptr<uint32_t> getPC() { return pc; };
 
@@ -35,9 +34,10 @@ public:
 
   std::shared_ptr<std::array<uint32_t, 32>> getRegisters() { return reg; };
   std::shared_ptr<CPUMemory> getMemory() { return Memory; };
+  std::shared_ptr<CPUPipeline> getPipeline() { return Pipeline; };
 
 private:
-  bool halted;
+  std::shared_ptr<bool> haltStatus;
   std::shared_ptr<uint32_t> pc;
   std::shared_ptr<std::array<uint32_t, 32>> reg;
   std::shared_ptr<CPUMemory> Memory;

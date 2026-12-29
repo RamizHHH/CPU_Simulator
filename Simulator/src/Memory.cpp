@@ -11,7 +11,7 @@ uint32_t CPUMemory::ReadMemory(uint32_t offset) {
 
   auto memory = getMemory();
 
-  return memory.at(offset);
+  return memory->at(static_cast<int>(offset));
 }
 
 void CPUMemory::WriteMemory(uint32_t offset, uint32_t value) {
@@ -21,7 +21,7 @@ void CPUMemory::WriteMemory(uint32_t offset, uint32_t value) {
 
   auto memory = getMemory();
 
-  memory.at(offset) = value;
+  memory->at(static_cast<int>(offset)) = value;
 }
 
 void CPUMemory::LoadProgram(std::string filename) {
@@ -36,7 +36,7 @@ void CPUMemory::LoadProgram(std::string filename) {
   auto memory = getMemory();
 
   while (file.read(reinterpret_cast<char *>(&value), sizeof(value))) {
-    memory.push_back(value);
+    memory->push_back(value);
   }
 
   file.close();

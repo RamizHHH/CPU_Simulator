@@ -215,11 +215,12 @@ int Rex32Assembler::parseRegister(std::string reg) {
   if (reg == "str") {
     return 25;
   }
-  if (reg[0] != 'r') {
+
+  if (reg.size() < 2 || reg[0] != 'r') {
     return -1;
   }
 
-  return static_cast<int>(reg[1]);
+  return std::stoi(reg.substr(1));
 }
 
 bool Rex32Assembler::CheckLabel(std::string line) {

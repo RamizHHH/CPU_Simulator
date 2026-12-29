@@ -3,26 +3,30 @@
 #include "Instruction.hpp"
 #include "Memory.hpp"
 #include <cstdint>
+#include <iostream>
 
 namespace Rex32 {
 
 class CPUPipeline {
 
 public:
-  CPUPipeline() {};
+  CPUPipeline(std::shared_ptr<std::array<uint32_t, 32>> cpuReg)
+      : cpuRegisters(cpuReg) {
+    InitalizePipelineReg();
+  };
+
+  void RunPipeline(std::shared_ptr<uint32_t> pc,
+                   std::shared_ptr<bool> haltStatus,
+                   std::shared_ptr<CPUMemory> memory);
 
   // Stages
   uint32_t FetchStage(std::shared_ptr<uint32_t> pc,
                       std::shared_ptr<CPUMemory> memory);
   std::shared_ptr<Instruction> DecodeStage(uint32_t RawInstr);
-  void ExecuteStage(std::shared_ptr<std::array<uint32_t, 32>> registers,
-                    std::shared_ptr<Instruction> Instr,
-                    std::shared_ptr<uint32_t> pc,
+  void ExecuteStage(std::shared_ptr<uint32_t> pc,
                     std::shared_ptr<bool> haltStatus);
-  void MemoryStage(std::shared_ptr<std::array<uint32_t, 32>> registers,
-                   std::shared_ptr<Instruction> Instr);
-  void WritebackStage(std::shared_ptr<std::array<uint32_t, 32>> registers,
-                      std::shared_ptr<Instruction> Instr);
+  void MemoryStage(std::shared_ptr<CPUMemory> memory);
+  void WritebackStage();
 
   // Helpers
   void checkType(std::shared_ptr<Instruction> instr);
@@ -35,13 +39,21 @@ public:
     }
   }
 
+  uint32_t getRegisterValue(uint32_t index);
+
+  void printInstrStages(int Cycle, std::shared_ptr<uint32_t> pc);
+
   // Getters & Setters
-  std::vector<Pipeline_Reg> GetPipelineRegisters() {
+  std::vector<Pipeline_Reg> &GetPipelineRegisters() {
     return Pipeline_Registers;
+  };
+  std::shared_ptr<std::array<uint32_t, 32>> getCPURegisters() {
+    return cpuRegisters;
   };
 
 private:
   std::vector<Pipeline_Reg> Pipeline_Registers;
+  std::shared_ptr<std::array<uint32_t, 32>> cpuRegisters;
 };
 
 } // namespace Rex32
