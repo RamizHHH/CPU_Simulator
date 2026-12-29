@@ -16,8 +16,7 @@ void CPUPipeline::RunPipeline(std::shared_ptr<uint32_t> pc,
     pipelineRegisters[EX_MEM_Next] = {};
     pipelineRegisters[MEM_WB_Next] = {};
 
-    if (*haltStatus == false &&
-        (*pc / 4) < memory->getMemory()->size() &&
+    if (*haltStatus == false && (*pc / 4) < memory->getMemory()->size() &&
         pipelineRegisters[IF_ID_Current].instr == NULL) {
       pipelineRegisters[IF_ID_Next].RawInstr = FetchStage(pc, memory);
     }
@@ -92,10 +91,16 @@ void CPUPipeline::printInstrStages(int Cycle, std::shared_ptr<uint32_t> pc) {
   std::cout
       << "Registers\n----------------------------------------------------\n";
 
-  std::cout << "R1: " << getRegisterValue(1) << " "
-            << "R2: " << getRegisterValue(2) << " "
-            << "R3: " << getRegisterValue(3) << " "
-            << "R4: " << getRegisterValue(4) << std::endl
+  std::cout << std::dec << "R1: " << getRegisterValue(1) << " " << std::dec
+            << "R2: " << getRegisterValue(2) << " " << std::dec
+            << "R3: " << getRegisterValue(3) << " " << std::dec
+            << "R4: " << getRegisterValue(4) << " " << std::dec
+            << "R5: " << getRegisterValue(5) << std::endl
+            << std::dec << "R6: " << getRegisterValue(6) << " " << std::dec
+            << "R7: " << getRegisterValue(7) << " " << std::dec
+            << "R8: " << getRegisterValue(8) << " " << std::dec
+            << "R9: " << getRegisterValue(9) << " " << std::dec
+            << "R10: " << getRegisterValue(10) << std::endl
             << std::endl;
 
   std::cout << "====================================================\n" << "\n";

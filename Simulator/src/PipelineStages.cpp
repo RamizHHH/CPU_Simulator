@@ -15,6 +15,7 @@ uint32_t CPUPipeline::FetchStage(std::shared_ptr<uint32_t> pc,
 }
 
 std::shared_ptr<Instruction> CPUPipeline::DecodeStage(uint32_t RawInstr) {
+  auto &pipelineRegisters = GetPipelineRegisters();
   uint32_t RightShifted = RawInstr >> 26;
   uint32_t opcode = RightShifted & 0x3F;
 
@@ -78,6 +79,8 @@ std::shared_ptr<Instruction> CPUPipeline::DecodeStage(uint32_t RawInstr) {
   default:
     break;
   }
+  pipelineRegisters[ID_EX_Next].RawInstr =
+      pipelineRegisters[IF_ID_Current].RawInstr;
 
   return instr;
 }
@@ -324,8 +327,7 @@ void CPUPipeline::MemoryStage(std::shared_ptr<CPUMemory> memory) {
   auto &MEM_WB_Next_Reg = pipelineRegisters[MEM_WB_Next];
   auto &EX_MEM_Current_Reg = pipelineRegisters[EX_MEM_Current];
 
-  MEM_WB_Next_Reg.instr = EX_MEM_Current_Reg.instr;
-  MEM_WB_Next_Reg.RawInstr = EX_MEM_Current_Reg.RawInstr;
+  MEM_WB_Next_Reg = EX_MEM_Current_Reg;
 
   if (EX_MEM_Current_Reg.instr->Type == 'S') {
     switch (EX_MEM_Current_Reg.instr->Opcode) {
