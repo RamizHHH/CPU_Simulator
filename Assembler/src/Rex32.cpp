@@ -12,10 +12,22 @@ std::vector<uint32_t> Rex32Assembler::ReadInput() {
   }
 
   std::string line;
+  currentAddress = 0;
+  while (std::getline(Input, line)) {
+    if (CheckLabel(line)) {
+      AddLabelToMap(line);
+    } else {
+      currentAddress += 4;
+    }
+  }
+
+  Input.clear();
+  Input.seekg(0);
+  currentAddress = 0;
   while (std::getline(Input, line)) {
 
     if (CheckLabel(line) == true) {
-      AddLabelToMap(line);
+      continue;
     }
     uint32_t instr = AssembleLine(line);
 
@@ -235,16 +247,14 @@ bool Rex32Assembler::CheckLabel(std::string line) {
 }
 
 void Rex32Assembler::AddLabelToMap(std::string line) {
-  int len = line.length();
-
-  while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r')) {
-    line[--len] = '\0';
+  size_t start = line.find_first_not_of(" \t\r\n");
+  size_t end = line.find_last_not_of(" \t\r\n");
+  if (start == std::string::npos) {
+    return;
   }
 
-  if (len > 0 && line[len - 1] == ':') {
-    line[len - 1] = '\0';
-  }
-
+  line = line.substr(start, end - start + 1);
+  line.pop_back(); // Remove the trailing ':'
   labels[line] = currentAddress;
 }
 
