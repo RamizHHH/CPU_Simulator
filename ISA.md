@@ -8,7 +8,7 @@ Core goals:
 - Fixed 32-bit instruction width
 - 32 general-purpose registers
 - Simple flat memory model
-- Easy to implement in C
+- Easy to implement in C++
 - Enough instructions for arithmetic, branching, memory access, and basic system control
 
 2. Architectural State
