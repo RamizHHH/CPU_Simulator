@@ -435,4 +435,42 @@ uint32_t CPUPipeline::getRegisterValue(uint32_t index) {
   return getCPURegisters()->at(index);
 }
 
+void CPUPipeline::handleHazards() {
+
+  auto &regs = GetPipelineRegisters();
+  Hazards->Bubble = false;
+  Hazards->Stall = false;
+
+  uint32_t raw = regs[IF_ID_Current].RawInstr;
+
+  if (raw == 0)
+    return;
+
+  uint8_t opcode = (raw >> 26) & 0x3F;
+  uint8_t rs1 = (raw >> 16) & 0x1F;
+  uint8_t rs2 = (raw >> 11) & 0x1F;
+
+  bool usesRs2 = opcode <= OP_NEG || (opcode >= OP_ST && opcode <= OP_BGEU);
+
+  for (auto stage : {ID_EX_Current, EX_MEM_Current}) {
+
+    auto instr = regs[stage].instr;
+
+    if (!instr || regs[stage].RawInstr == 0)
+      continue;
+
+    bool writesRegister =
+        instr->Type == 'R' || instr->Type == 'I' ||
+        (instr->Opcode >= OP_LD && instr->Opcode <= OP_LDUB) ||
+        (instr->Type == 'J' && instr->rd != 0);
+
+    if (writesRegister && instr->rd != 0 &&
+        (instr->rd == rs1 || (usesRs2 && instr->rd == rs2))) {
+      Hazards->Bubble = true;
+      Hazards->Stall = true;
+      return;
+    }
+  }
+}
+
 } // namespace Rex32

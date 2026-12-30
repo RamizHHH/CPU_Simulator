@@ -1,6 +1,6 @@
 # Rex-32 Custom Instruction Set Architecture (ISA)
 
-1. Overview
+## Overview
 
 Rex-32 is a simple 32-bit load/store instruction set architecture inspired by RISC-V.
 
@@ -11,7 +11,7 @@ Core goals:
 - Easy to implement in C++
 - Enough instructions for arithmetic, branching, memory access, and basic system control
 
-2. Architectural State
+## Architectural State
 
 Registers:
 - r0 to r31: 32 general-purpose 32-bit registers
@@ -26,7 +26,7 @@ Special registers:
 - flag_c: carry flag
 - flag_v: overflow flag
 
-3. Memory Model
+## Memory Model
 
 - Memory is byte-addressed
 - Instructions are 4 bytes each and must be aligned to 4-byte boundaries
@@ -38,7 +38,7 @@ Suggested memory regions:
 - 0x00010000 to 0x00FFFFFF: RAM
 - 0xFF000000 to 0xFFFFFFFF: memory-mapped I/O
 
-4. Instruction Encoding
+## Instruction Encoding
 
 All instructions are 32 bits.
 
@@ -55,7 +55,7 @@ Format types:
 - J-type: jumps
 - P-type: system and special control instructions
 
-5. Opcode Map
+## Opcode Map
 
 0x00 NOP
 
@@ -130,7 +130,7 @@ Format types:
 0x3E RESERVED
 0x3F RESERVED
 
-6. Instruction Semantics
+## Instruction Semantics
 
 Arithmetic and logic:
 - ADD rd, rs1, rs2: rd = rs1 + rs2
@@ -187,7 +187,7 @@ Jumps:
 Subroutines:
 - RET: pop return address into pc
 
-7. Register Convention
+## Register Convention
 
 Recommended software convention:
 - r0: constant zero
@@ -204,7 +204,7 @@ Recommended software convention:
 - r27: link register
 - r28 to r31: reserved
 
-8. Immediate Fields
+## Immediate Fields
 
 For I-type instructions:
 - bits 15:0 hold a 16-bit immediate
@@ -219,7 +219,7 @@ For jump instructions:
 - bits 25:0 may hold an absolute or relative target depending on your emulator design
 - simplest option: treat target as a 26-bit absolute byte address shifted left by 2
 
-9. Flags
+## Flags
 
 Flags are updated by:
 - ADD, SUB, CMP, ADDI, SUBI, CMPI
@@ -231,7 +231,7 @@ Flag rules:
 - flag_c = 1 if unsigned carry or borrow occurs
 - flag_v = 1 if signed overflow occurs
 
-10. System Instructions
+## System Instructions
 
 SYS uses the low 16 bits as a call number:
 - SYS 0: print integer in r1
@@ -246,7 +246,7 @@ HALT:
 TRAP:
 - Enter exception handler or terminate with fault
 
-11. Exception Conditions
+## Exception Conditions
 
 The emulator should trap on:
 - Division by zero
@@ -256,7 +256,7 @@ The emulator should trap on:
 - Return with empty stack
 - Jump to invalid address
 
-12. Minimal Assembly Examples
+## Minimal Assembly Examples
 
 Example 1: add two numbers
 

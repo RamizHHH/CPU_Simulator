@@ -10,21 +10,25 @@ void CPUPipeline::RunPipeline(std::shared_ptr<uint32_t> pc,
   auto &pipelineRegisters = GetPipelineRegisters();
 
   do {
-
     pipelineRegisters[IF_ID_Next] = {};
     pipelineRegisters[ID_EX_Next] = {};
     pipelineRegisters[EX_MEM_Next] = {};
     pipelineRegisters[MEM_WB_Next] = {};
 
-    if (*haltStatus == false && (*pc / 4) < memory->getMemory()->size() &&
-        pipelineRegisters[IF_ID_Current].instr == NULL) {
-      pipelineRegisters[IF_ID_Next].RawInstr = FetchStage(pc, memory);
-    }
+    handleHazards();
 
-    if (*haltStatus == false &&
-        pipelineRegisters[IF_ID_Current].RawInstr != 0) {
-      pipelineRegisters[ID_EX_Next].instr =
-          DecodeStage(pipelineRegisters[IF_ID_Current].RawInstr);
+    if (Hazards->Stall) {
+      pipelineRegisters[IF_ID_Next] = pipelineRegisters[IF_ID_Current];
+    } else {
+      if (*haltStatus == false && (*pc / 4) < memory->getMemory()->size()) {
+        pipelineRegisters[IF_ID_Next].RawInstr = FetchStage(pc, memory);
+      }
+
+      if (*haltStatus == false &&
+          pipelineRegisters[IF_ID_Current].RawInstr != 0) {
+        pipelineRegisters[ID_EX_Next].instr =
+            DecodeStage(pipelineRegisters[IF_ID_Current].RawInstr);
+      }
     }
 
     if (*haltStatus == false &&

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Hazards.hpp"
 #include "Instruction.hpp"
 #include "Memory.hpp"
 #include <cstdint>
@@ -11,7 +12,7 @@ class CPUPipeline {
 
 public:
   CPUPipeline(std::shared_ptr<std::array<uint32_t, 32>> cpuReg)
-      : cpuRegisters(cpuReg) {
+      : cpuRegisters(cpuReg), Hazards(std::make_shared<HazardSignals>()) {
     InitalizePipelineReg();
   };
 
@@ -43,6 +44,8 @@ public:
 
   void printInstrStages(int Cycle, std::shared_ptr<uint32_t> pc);
 
+  void handleHazards();
+
   // Getters & Setters
   std::vector<Pipeline_Reg> &GetPipelineRegisters() {
     return Pipeline_Registers;
@@ -51,9 +54,12 @@ public:
     return cpuRegisters;
   };
 
+  std::shared_ptr<HazardSignals> getHazards() { return Hazards; };
+
 private:
   std::vector<Pipeline_Reg> Pipeline_Registers;
   std::shared_ptr<std::array<uint32_t, 32>> cpuRegisters;
+  std::shared_ptr<HazardSignals> Hazards;
 };
 
 } // namespace Rex32
