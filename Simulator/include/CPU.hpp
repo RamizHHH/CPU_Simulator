@@ -36,6 +36,8 @@ public:
   std::shared_ptr<CPUMemory> getMemory() { return Memory; };
   std::shared_ptr<CPUPipeline> getPipeline() { return Pipeline; };
 
+  void runPipeline() { Pipeline->RunPipeline(pc, haltStatus, Memory); };
+
 private:
   std::shared_ptr<bool> haltStatus;
   std::shared_ptr<uint32_t> pc;

@@ -11,7 +11,7 @@ int main(int argc, char *argv[]) {
 
   rex32CPU->getMemory()->LoadProgram(argv[1]);
 
-  rex32CPU->getPipeline()->RunPipeline(rex32CPU->getPC(), rex32CPU->getHalt(),
-                                       rex32CPU->getMemory());
+  rex32CPU->runPipeline();
+
   return 0;
 }
